@@ -252,7 +252,7 @@ export function ProductDetailPage() {
                 {formatINR(product.price_inr)}
               </span>
             )}
-            <span className="text-xs text-[#847066]">Inclusive of demonstration taxes</span>
+
           </div>
 
           {/* Availability */}
@@ -394,11 +394,6 @@ export function ProductDetailPage() {
               {feedback}
             </p>
           )}
-
-          <div className="mt-8 border border-[#E4DACB] bg-[#F3EDE3]/70 p-4 text-xs leading-relaxed text-[#5E4B42]">
-            Demonstration Notice: This garment entry is sample catalog data for the
-            Aavira storefront showcase and is not available for commercial purchase.
-          </div>
         </div>
       </div>
 

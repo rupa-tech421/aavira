@@ -33,7 +33,7 @@ export const BLOG_POSTS: BlogPost[] = [
     publishedAt: 'October 2026',
     readTime: '3 min read',
     coverImage:
-      'https://images.unsplash.com/photo-1583391733956-6c78276477e2?auto=format&fit=crop&w=1200&q=80',
+      'https://images.unsplash.com/photo-1597983073493-88cd35cf93b0?auto=format&fit=crop&w=1200&q=80',
     excerpt:
       'Balancing heirloom silhouettes, monochrome rosewood palettes, and versatile separates designed to be re-worn.',
     body: [

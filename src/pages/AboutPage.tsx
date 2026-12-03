@@ -43,7 +43,7 @@ export function AboutPage() {
           <div className="lg:col-span-6">
             <div className="aspect-[4/5] overflow-hidden border border-[#E4DACB] bg-[#EAE0D2]">
               <img
-                src="https://images.unsplash.com/photo-1617627143750-d86bc21e42bb?auto=format&fit=crop&w=1200&q=80"
+                src="https://images.unsplash.com/photo-1609357605129-26f69add5d6e?auto=format&fit=crop&w=1600&q=85"
                 alt="Aavira editorial kurta silhouette"
                 className="h-full w-full object-cover object-center"
               />
