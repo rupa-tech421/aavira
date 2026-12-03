@@ -15,12 +15,16 @@ import {
 import { isSupabaseConfigured } from '../../lib/supabase';
 import { catalogService } from '../../services/catalogService';
 import { SearchOverlay } from './SearchOverlay';
+import { useAuth } from '../../hooks/useAuth';
 
 interface HeaderProps {
   cartCount?: number;
 }
 
 export function Header({ cartCount = 0 }: HeaderProps) {
+  const { user, loading } = useAuth();
+  const accountLabel = loading ? 'Account' : user ? 'My Account' : 'Sign In';
+  const accountPath = user ? '/account' : '/login';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [openDropdown, setOpenDropdown] = useState<'collections' | 'categories' | null>(null);
@@ -177,6 +181,9 @@ export function Header({ cartCount = 0 }: HeaderProps) {
               </NavLink>
               <NavLink to="/contact" className={navLinkClass}>
                 Contact
+              </NavLink>
+              <NavLink to={accountPath} className={navLinkClass}>
+                {accountLabel}
               </NavLink>
             </nav>
 
