@@ -1,6 +1,5 @@
 import { Link } from 'react-router-dom';
 import { Minus, Plus, ShoppingBag, Trash2 } from 'lucide-react';
-import { useAuth } from '../hooks/useAuth';
 import { useCart } from '../hooks/useCart';
 import {
   getAvailableStockForItem,
@@ -10,7 +9,6 @@ import { formatINR } from '../utils/format';
 import { ProductImageFrame } from '../components/common/ProductImageFrame';
 
 export function CartPage() {
-  const { user } = useAuth();
   const { items, subtotal, loading, error, updateQuantity, removeItem } = useCart();
 
   return (
@@ -22,18 +20,7 @@ export function CartPage() {
         <h1 className="mt-2 font-editorial text-4xl font-normal text-[#2C1E18] sm:text-5xl">
           Shopping Bag
         </h1>
-        {!user && items.length > 0 && (
-          <p className="mt-2 text-xs text-[#5E4B42]">
-            Your bag is saved locally in this browser.{' '}
-            <Link
-              to="/login?redirect=/cart"
-              className="text-[#2C1E18] underline underline-offset-4 hover:text-[#965B5D]"
-            >
-              Sign in
-            </Link>{' '}
-            to merge and sync your bag with your account.
-          </p>
-        )}
+
       </div>
 
       {error && (
@@ -191,7 +178,7 @@ export function CartPage() {
                 </div>
                 <div className="flex justify-between text-[#5E4B42]">
                   <span>Shipping</span>
-                  <span>Calculated at launch</span>
+                  <span>Calculated at checkout</span>
                 </div>
               </div>
 
@@ -200,15 +187,15 @@ export function CartPage() {
                 <span>{formatINR(subtotal)}</span>
               </div>
 
-              <div className="mt-6 border border-[#C9AD88] bg-[#FAF7F2] p-4 text-xs leading-relaxed text-[#5E4B42]">
-                <p className="font-medium tracking-[0.14em] text-[#965B5D] uppercase">
-                  Checkout Coming Soon
-                </p>
-                <p className="mt-1.5">
-                  Online payment processing and order placement are planned for a future
-                  milestone. Your bag items remain safely saved.
-                </p>
-              </div>
+              <Link
+                to="/checkout"
+                className="mt-7 flex w-full items-center justify-center bg-[#2C1E18] px-6 py-4 text-xs tracking-[0.2em] text-[#FAF7F2] uppercase transition-colors duration-300 hover:bg-[#965B5D]"
+              >
+                Proceed to Checkout
+              </Link>
+              <p className="mt-3 text-center text-[11px] text-[#847066]">
+                Secure checkout · Guest checkout available
+              </p>
             </div>
           </div>
         </div>

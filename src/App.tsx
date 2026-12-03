@@ -2,7 +2,6 @@ import { BrowserRouter, Link, Route, Routes } from 'react-router-dom';
 import { AuthProvider } from './contexts/AuthContext';
 import { CartProvider } from './contexts/CartContext';
 import { Layout } from './components/layout/Layout';
-import { ProtectedRoute } from './components/auth/ProtectedRoute';
 import { AdminRoute } from './components/auth/AdminRoute';
 import { HomePage } from './pages/HomePage';
 import { ShopPage } from './pages/ShopPage';
@@ -15,11 +14,8 @@ import { BlogDetailPage } from './pages/BlogDetailPage';
 import { OurStorePage } from './pages/OurStorePage';
 import { PolicyPage } from './pages/PolicyPage';
 import { LoginPage } from './pages/auth/LoginPage';
-import { RegisterPage } from './pages/auth/RegisterPage';
-import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
-import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
-import { AccountPage } from './pages/account/AccountPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
+import { FloatingWhatsApp } from './components/common/FloatingWhatsApp';
 
 function NotFoundPage() {
   return (
@@ -46,6 +42,7 @@ export function App() {
     <AuthProvider>
       <CartProvider>
         <BrowserRouter>
+        <FloatingWhatsApp />
           <Layout>
             <Routes>
               <Route path="/" element={<HomePage />} />
@@ -71,18 +68,7 @@ export function App() {
               <Route path="/our-store" element={<OurStorePage />} />
               <Route path="/policies/:policySlug" element={<PolicyPage />} />
 
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-              <Route path="/reset-password" element={<ResetPasswordPage />} />
-              <Route
-                path="/account"
-                element={
-                  <ProtectedRoute>
-                    <AccountPage />
-                  </ProtectedRoute>
-                }
-              />
+              <Route path="/admin/login" element={<LoginPage />} />
               <Route
                 path="/admin/*"
                 element={

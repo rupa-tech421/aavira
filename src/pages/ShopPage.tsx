@@ -23,19 +23,27 @@ const PRICE_RANGES = [
 
 const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL', 'Free Size'];
 
-const COLLECTION_GALLERY_PRODUCT_MAP: Record<string, Record<string, string>> = {
-  'atelier-resort': {
-    // Add verified image-to-product mappings here
-  },
-  'ivory-looms': {
-    // Add verified image-to-product mappings here
-  },
-  'rosewood-festive': {
-    // Add verified image-to-product mappings here
-  },
-  'udaipur-dusk': {
-    // Add verified image-to-product mappings here
-  },
+const COLLECTION_GALLERY_PRODUCTS: Record<
+  string,
+  { slug: string; name: string }[]
+> = {
+  'atelier-resort': [
+    { slug: 'coastal-muse', name: 'Coastal Muse' },
+    { slug: 'solstice-edit', name: 'Solstice Edit' },
+  ],
+  'ivory-looms': [
+    { slug: 'ivory-heritage', name: 'Ivory Heritage' },
+    { slug: 'golden-weave', name: 'Golden Weave' },
+  ],
+  'rosewood-festive': [
+    { slug: 'blush-royale', name: 'Blush Royale' },
+    { slug: 'festive-heirloom', name: 'Festive Heirloom' },
+  ],
+  'udaipur-dusk': [
+    { slug: 'ivory-moonlight', name: 'Ivory Moonlight' },
+    { slug: 'rose-etoile', name: 'Rose Étoile' },
+    { slug: 'midnight-allure', name: 'Midnight Allure' },
+  ],
 };
 
 export function ShopPage({ mode = 'all' }: ShopPageProps) {
@@ -280,19 +288,21 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
           </div>
 
           <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-            {collectionGallery.map((image) => {
-              const fileName = image.name.toLowerCase();
+            {collectionGallery.map((image, imageIndex) => {
+              const product = COLLECTION_GALLERY_PRODUCTS[slug ?? '']?.[imageIndex];
 
-              const productSlug =
-                COLLECTION_GALLERY_PRODUCT_MAP[slug ?? '']?.[fileName];
+              const productSlug = product?.slug;
+              const productName = product?.name;
 
               const imageContent = (
-                <img
-                  src={image.publicUrl}
-                  alt={`${pageTitle} - ${image.name}`}
-                  loading="lazy"
-                  className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
+                <div className="overflow-hidden bg-[#EAE0D2]">
+                  <img
+                    src={image.publicUrl}
+                    alt={productName ?? `${pageTitle} - ${image.name}`}
+                    loading="lazy"
+                    className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                  />
+                </div>
               );
 
               if (productSlug) {
@@ -300,19 +310,21 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
                   <Link
                     key={image.path}
                     to={`/product/${productSlug}`}
-                    className="group block overflow-hidden bg-[#EAE0D2]"
-                    aria-label={`View ${productSlug.replace(/-/g, ' ')}`}
+                    className="group block"
+                    aria-label={`View ${productName ?? productSlug.replace(/-/g, ' ')}`}
                   >
                     {imageContent}
+                    {productName && (
+                      <p className="mt-3 font-editorial text-base text-[#2C1E18] transition-colors group-hover:text-[#965B5D]">
+                        {productName}
+                      </p>
+                    )}
                   </Link>
                 );
               }
 
               return (
-                <div
-                  key={image.path}
-                  className="group overflow-hidden bg-[#EAE0D2]"
-                >
+                <div key={image.path} className="group">
                   {imageContent}
                 </div>
               );

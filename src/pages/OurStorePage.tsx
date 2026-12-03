@@ -3,17 +3,12 @@ import { Link } from 'react-router-dom';
 export function OurStorePage() {
   return (
     <section className="mx-auto max-w-5xl px-4 py-16 sm:px-6 lg:px-8">
-      <div className="border border-[#C9AD88] bg-[#F3EDE3] px-6 py-4 text-xs text-[#2C1E18]">
-        <strong>Demonstration Information:</strong> The boutique details below are
-        clearly labelled demonstration placeholders for the Aavira platform milestone
-        and do not represent an active physical retail location.
-      </div>
 
-      <div className="mt-10 grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+      <div className="mt-10 grid grid-cols-1 items-center gap-6 lg:grid-cols-12">
         <div className="lg:col-span-6">
           <div className="aspect-[4/5] overflow-hidden border border-[#E4DACB] bg-[#EAE0D2]">
             <img
-              src="https://images.unsplash.com/photo-1583391733981-8b53087f1e7d?auto=format&fit=crop&w=1000&q=80"
+              src="/images/boutique.jpeg"
               alt="Aavira boutique showcase preview"
               className="h-full w-full object-cover object-center"
             />

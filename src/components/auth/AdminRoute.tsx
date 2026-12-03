@@ -19,7 +19,7 @@ export function AdminRoute({ children }: { children: ReactNode }) {
 
   if (!user) {
     const redirect = encodeURIComponent(location.pathname + location.search);
-    return <Navigate to={`/login?redirect=${redirect}`} replace />;
+    return <Navigate to={`/admin/login?redirect=${redirect}`} replace />;
   }
 
   if (!isAdmin) {
@@ -39,10 +39,10 @@ export function AdminRoute({ children }: { children: ReactNode }) {
         </p>
         <div className="mt-8">
           <Link
-            to="/account"
+            to="/"
             className="inline-block border border-[#2C1E18] px-6 py-3 text-xs tracking-[0.18em] text-[#2C1E18] uppercase transition-colors hover:bg-[#2C1E18] hover:text-[#FAF7F2]"
           >
-            Return to Account
+            Return to Store
           </Link>
         </div>
       </section>

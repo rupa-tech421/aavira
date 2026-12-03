@@ -22,35 +22,38 @@ export function ContactPage() {
       setError('Please enter your full name.');
       return;
     }
-    if (!email.includes('@')) {
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
       setError('Please enter a valid email address.');
       return;
     }
+
     if (subject.trim().length < 2) {
       setError('Please provide a subject for your inquiry.');
       return;
     }
+
     if (message.trim().length < 5) {
       setError('Please enter a message of at least 5 characters.');
       return;
     }
 
     if (!isSupabaseConfigured) {
-      setError(
-        'Supabase is not configured yet. Connect your Supabase credentials in .env to submit contact inquiries.'
-      );
+      setError('Contact service is currently unavailable. Please try again later.');
       return;
     }
 
     setSubmitting(true);
+
     try {
       await contactService.submitMessage({
-        full_name: fullName,
-        email,
-        phone,
-        subject,
-        message,
+        full_name: fullName.trim(),
+        email: email.trim(),
+        phone: phone.trim(),
+        subject: subject.trim(),
+        message: message.trim(),
       });
+
       setSuccess(true);
       setFullName('');
       setEmail('');
@@ -61,7 +64,7 @@ export function ContactPage() {
       setError(
         err instanceof Error
           ? err.message
-          : 'Unable to submit your message right now.'
+          : 'Unable to submit your inquiry. Please try again.'
       );
     } finally {
       setSubmitting(false);
@@ -91,15 +94,6 @@ export function ContactPage() {
               </p>
               <p className="mt-1">Monday – Saturday · 10:30 AM – 7:00 PM IST</p>
             </div>
-            <div>
-              <p className="tracking-[0.16em] text-[#847066] uppercase">
-                Demonstration Notice
-              </p>
-              <p className="mt-1">
-                This form connects to the Supabase <code className="bg-[#F3EDE3] px-1">contact_messages</code>{' '}
-                table with private admin-only read access.
-              </p>
-            </div>
           </div>
         </div>
 
@@ -116,9 +110,14 @@ export function ContactPage() {
           {success && (
             <div
               role="status"
-              className="mb-6 border border-[#C9AD88] bg-[#F3EDE3] px-4 py-4 text-xs leading-relaxed text-[#2C1E18]"
+              className="mb-6 border border-[#C9AD88] bg-[#F3EDE3] px-4 py-5 text-sm leading-relaxed text-[#2C1E18]"
             >
-              Thank you for contacting Aavira. Your message has been recorded securely.
+              <p className="font-editorial text-xl">
+                Thank you for contacting Aavira.
+              </p>
+              <p className="mt-2">
+                We've received your inquiry successfully. We'll get back to you as soon as possible.
+              </p>
             </div>
           )}
 

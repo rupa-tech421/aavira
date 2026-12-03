@@ -97,7 +97,7 @@ export function AboutPage() {
         <div className="lg:col-span-6">
           <div className="aspect-[4/3] overflow-hidden border border-[#E4DACB] bg-[#EAE0D2]">
             <img
-              src="https://images.unsplash.com/photo-1595777457583-95e059d581b8?auto=format&fit=crop&w=1200&q=80"
+              src="images/img2.jpg"
               alt="Aavira fluid dress and draping study"
               className="h-full w-full object-cover object-center"
             />

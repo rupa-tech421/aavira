@@ -5,7 +5,6 @@ import {
   Menu,
   Search,
   ShoppingBag,
-  User,
   X,
 } from 'lucide-react';
 import {
@@ -192,14 +191,6 @@ export function Header({ cartCount = 0 }: HeaderProps) {
               </button>
 
               <Link
-                to="/account"
-                className="p-1.5 text-[#2C1E18] transition-colors hover:text-[#965B5D]"
-                aria-label="Account"
-              >
-                <User className="h-[18px] w-[18px]" strokeWidth={1.5} />
-              </Link>
-
-              <Link
                 to="/cart"
                 className="relative p-1.5 text-[#2C1E18] transition-colors hover:text-[#965B5D]"
                 aria-label={`Shopping bag with ${cartCount} items`}
@@ -337,13 +328,6 @@ export function Header({ cartCount = 0 }: HeaderProps) {
                   className="text-sm tracking-[0.14em] text-[#2C1E18] uppercase"
                 >
                   Contact
-                </Link>
-                <Link
-                  to="/account"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="text-sm tracking-[0.14em] text-[#2C1E18] uppercase"
-                >
-                  Account
                 </Link>
               </div>
             </nav>

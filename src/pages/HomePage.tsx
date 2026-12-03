@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
@@ -323,7 +322,7 @@ export function HomePage() {
           <div className="lg:col-span-7">
             <div className="aspect-[16/10] w-full overflow-hidden border border-[#C9AD88]/30 bg-[#5E4B42]">
               <img
-                src="https://images.unsplash.com/photo-1583391733956-6c78276477e2?auto=format&fit=crop&w=1400&q=80"
+                src="/images/hero6.jpg"
                 alt="Aavira evening bridal and festive campaign"
                 className="h-full w-full object-cover object-center"
               />
