@@ -14,6 +14,10 @@ import { BlogDetailPage } from './pages/BlogDetailPage';
 import { OurStorePage } from './pages/OurStorePage';
 import { PolicyPage } from './pages/PolicyPage';
 import { LoginPage } from './pages/auth/LoginPage';
+import { RegisterPage } from './pages/auth/RegisterPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { AccountPage } from './pages/account/AccountPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { FloatingWhatsApp } from './components/common/FloatingWhatsApp';
 
@@ -67,6 +71,11 @@ export function App() {
               <Route path="/blog/:slug" element={<BlogDetailPage />} />
               <Route path="/our-store" element={<OurStorePage />} />
               <Route path="/policies/:policySlug" element={<PolicyPage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/account" element={<AccountPage />} />
 
               <Route path="/admin/login" element={<LoginPage />} />
               <Route
