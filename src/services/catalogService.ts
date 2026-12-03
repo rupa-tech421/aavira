@@ -1,3 +1,4 @@
+
 import { supabase } from '../lib/supabase';
 import type { Category, Collection, Product } from '../types/database';
 import {
@@ -26,7 +27,8 @@ const PRODUCT_SELECT = `
   is_featured, is_new_arrival, is_published, created_at, updated_at,
   category:categories(id, name, slug, description, image_url, is_active, display_order, created_at, updated_at),
   collection:collections(id, name, slug, description, hero_image_url, is_active, is_featured, display_order, created_at, updated_at),
-  variants:product_variants(id, product_id, size, colour, colour_hex, stock_quantity, sku, created_at, updated_at)
+  variants:product_variants(id, product_id, size, colour, colour_hex, stock_quantity, sku, created_at, updated_at),
+  images:product_images(id, product_id, storage_path, public_url, alt_text, is_primary, display_order, created_at)
 `;
 
 function sanitizeSearchTerm(raw: string): string {
@@ -43,6 +45,7 @@ function handleCatalogError(error: { code?: string; message?: string }): never {
       'Supabase tables are not initialized yet. Run the SQL migrations in supabase/migrations/ in your Supabase SQL Editor.'
     );
   }
+
   throw new Error(error.message || 'Unable to query Supabase catalog.');
 }
 
@@ -50,7 +53,12 @@ function enrichCategoryImage(
   cat: Category,
   assets: StorageMediaAsset[]
 ): Category {
-  const matched = storageMediaService.pickPrimaryAsset(assets, cat.name, cat.slug);
+  const matched = storageMediaService.pickPrimaryAsset(
+    assets,
+    cat.name,
+    cat.slug
+  );
+
   return {
     ...cat,
     image_url: matched?.publicUrl || cat.image_url || null,
@@ -61,7 +69,12 @@ function enrichCollectionImage(
   col: Collection,
   assets: StorageMediaAsset[]
 ): Collection {
-  const matched = storageMediaService.pickPrimaryAsset(assets, col.name, col.slug);
+  const matched = storageMediaService.pickPrimaryAsset(
+    assets,
+    col.name,
+    col.slug
+  );
+
   return {
     ...col,
     hero_image_url: matched?.publicUrl || col.hero_image_url || null,
@@ -78,15 +91,31 @@ function resolveProductImage(
   const col = product.collection;
 
   const matchedCatAsset = cat
-    ? storageMediaService.pickPrimaryAsset(categoryAssets, cat.name, cat.slug)
+    ? storageMediaService.pickPrimaryAsset(
+        categoryAssets,
+        cat.name,
+        cat.slug
+      )
     : null;
+
   const matchedColAsset = col
-    ? storageMediaService.pickPrimaryAsset(collectionAssets, col.name, col.slug)
+    ? storageMediaService.pickPrimaryAsset(
+        collectionAssets,
+        col.name,
+        col.slug
+      )
     : null;
+
+  const productImage = [...(product.images ?? [])].sort(
+    (a, b) =>
+      Number(b.is_primary) - Number(a.is_primary) ||
+      a.display_order - b.display_order
+  )[0];
 
   return {
     ...product,
     resolved_image_url:
+      productImage?.public_url ||
       matchedCatAsset?.publicUrl ||
       cat?.image_url ||
       matchedColAsset?.publicUrl ||
@@ -98,6 +127,7 @@ function resolveProductImage(
 export const catalogService = {
   async getCategories(): Promise<Category[]> {
     if (!supabase) return [];
+
     const [{ data, error }, categoryAssets] = await Promise.all([
       supabase
         .from('categories')
@@ -110,13 +140,15 @@ export const catalogService = {
     ]);
 
     if (error) handleCatalogError(error);
+
     return ((data ?? []) as Category[]).map((c) =>
       enrichCategoryImage(c, categoryAssets)
     );
   },
-
+  
   async getCategoryBySlug(slug: string): Promise<Category | null> {
     if (!supabase) return null;
+
     const [{ data, error }, categoryAssets] = await Promise.all([
       supabase
         .from('categories')
@@ -131,11 +163,17 @@ export const catalogService = {
 
     if (error) handleCatalogError(error);
     if (!data) return null;
+
     return enrichCategoryImage(data as Category, categoryAssets);
   },
-
+    async getCollectionGallery(
+    slug: string
+  ): Promise<StorageMediaAsset[]> {
+    return storageMediaService.getCollectionGallery(slug);
+  },
   async getCollections(featuredOnly = false): Promise<Collection[]> {
     if (!supabase) return [];
+
     let query = supabase
       .from('collections')
       .select(
@@ -152,7 +190,9 @@ export const catalogService = {
       query,
       storageMediaService.listCollectionAssets(),
     ]);
+
     if (error) handleCatalogError(error);
+
     return ((data ?? []) as Collection[]).map((c) =>
       enrichCollectionImage(c, collectionAssets)
     );
@@ -160,6 +200,7 @@ export const catalogService = {
 
   async getCollectionBySlug(slug: string): Promise<Collection | null> {
     if (!supabase) return null;
+
     const [{ data, error }, collectionAssets] = await Promise.all([
       supabase
         .from('collections')
@@ -174,6 +215,7 @@ export const catalogService = {
 
     if (error) handleCatalogError(error);
     if (!data) return null;
+
     return enrichCollectionImage(data as Collection, collectionAssets);
   },
 
@@ -181,15 +223,23 @@ export const catalogService = {
     if (!supabase) return [];
 
     let categoryId: string | undefined;
+
     if (filters.categorySlug) {
-      const cat = await catalogService.getCategoryBySlug(filters.categorySlug);
+      const cat = await catalogService.getCategoryBySlug(
+        filters.categorySlug
+      );
+
       if (!cat) return [];
       categoryId = cat.id;
     }
 
     let collectionId: string | undefined;
+
     if (filters.collectionSlug) {
-      const col = await catalogService.getCollectionBySlug(filters.collectionSlug);
+      const col = await catalogService.getCollectionBySlug(
+        filters.collectionSlug
+      );
+
       if (!col) return [];
       collectionId = col.id;
     }
@@ -201,12 +251,23 @@ export const catalogService = {
 
     if (categoryId) query = query.eq('category_id', categoryId);
     if (collectionId) query = query.eq('collection_id', collectionId);
-    if (filters.newArrivalsOnly) query = query.eq('is_new_arrival', true);
-    if (filters.featuredOnly) query = query.eq('is_featured', true);
-    if (typeof filters.minPrice === 'number') query = query.gte('price_inr', filters.minPrice);
-    if (typeof filters.maxPrice === 'number') query = query.lte('price_inr', filters.maxPrice);
+    if (filters.newArrivalsOnly) {
+      query = query.eq('is_new_arrival', true);
+    }
+    if (filters.featuredOnly) {
+      query = query.eq('is_featured', true);
+    }
+    if (typeof filters.minPrice === 'number') {
+      query = query.gte('price_inr', filters.minPrice);
+    }
+    if (typeof filters.maxPrice === 'number') {
+      query = query.lte('price_inr', filters.maxPrice);
+    }
 
-    const cleanSearch = filters.query ? sanitizeSearchTerm(filters.query) : '';
+    const cleanSearch = filters.query
+      ? sanitizeSearchTerm(filters.query)
+      : '';
+
     if (cleanSearch) {
       const [matchingCats, matchingCols] = await Promise.all([
         supabase
@@ -214,6 +275,7 @@ export const catalogService = {
           .select('id')
           .eq('is_active', true)
           .ilike('name', `%${cleanSearch}%`),
+
         supabase
           .from('collections')
           .select('id')
@@ -226,11 +288,21 @@ export const catalogService = {
         `description.ilike.%${cleanSearch}%`,
       ];
 
-      const catIds = (matchingCats.data ?? []).map((c) => c.id).filter(Boolean);
-      if (catIds.length > 0) orParts.push(`category_id.in.(${catIds.join(',')})`);
+      const catIds = (matchingCats.data ?? [])
+        .map((c) => c.id)
+        .filter(Boolean);
 
-      const colIds = (matchingCols.data ?? []).map((c) => c.id).filter(Boolean);
-      if (colIds.length > 0) orParts.push(`collection_id.in.(${colIds.join(',')})`);
+      if (catIds.length > 0) {
+        orParts.push(`category_id.in.(${catIds.join(',')})`);
+      }
+
+      const colIds = (matchingCols.data ?? [])
+        .map((c) => c.id)
+        .filter(Boolean);
+
+      if (colIds.length > 0) {
+        orParts.push(`collection_id.in.(${colIds.join(',')})`);
+      }
 
       query = query.or(orParts.join(','));
     }
@@ -239,20 +311,23 @@ export const catalogService = {
       case 'price_asc':
         query = query.order('price_inr', { ascending: true });
         break;
+
       case 'price_desc':
         query = query.order('price_inr', { ascending: false });
         break;
+
       case 'newest':
       default:
         query = query.order('created_at', { ascending: false });
         break;
     }
 
-    const [{ data, error }, categoryAssets, collectionAssets] = await Promise.all([
-      query,
-      storageMediaService.listCategoryAssets(),
-      storageMediaService.listCollectionAssets(),
-    ]);
+    const [{ data, error }, categoryAssets, collectionAssets] =
+      await Promise.all([
+        query,
+        storageMediaService.listCategoryAssets(),
+        storageMediaService.listCollectionAssets(),
+      ]);
 
     if (error) handleCatalogError(error);
 
@@ -266,18 +341,24 @@ export const catalogService = {
 
     if (filters.size) {
       const targetSize = filters.size.toLowerCase();
+
       products = products.filter((p) =>
         p.variants?.some(
-          (v) => v.size.toLowerCase() === targetSize && v.stock_quantity > 0
+          (v) =>
+            v.size.toLowerCase() === targetSize &&
+            v.stock_quantity > 0
         )
       );
     }
 
     if (filters.colour) {
       const targetColour = filters.colour.toLowerCase();
+
       products = products.filter((p) =>
         p.variants?.some(
-          (v) => v.colour.toLowerCase() === targetColour && v.stock_quantity > 0
+          (v) =>
+            v.colour.toLowerCase() === targetColour &&
+            v.stock_quantity > 0
         )
       );
     }
@@ -287,19 +368,23 @@ export const catalogService = {
 
   async getProductBySlug(slug: string): Promise<Product | null> {
     if (!supabase) return null;
-    const [{ data, error }, categoryAssets, collectionAssets] = await Promise.all([
-      supabase
-        .from('products')
-        .select(PRODUCT_SELECT)
-        .eq('slug', slug)
-        .eq('is_published', true)
-        .maybeSingle(),
-      storageMediaService.listCategoryAssets(),
-      storageMediaService.listCollectionAssets(),
-    ]);
+
+    const [{ data, error }, categoryAssets, collectionAssets] =
+      await Promise.all([
+        supabase
+          .from('products')
+          .select(PRODUCT_SELECT)
+          .eq('slug', slug)
+          .eq('is_published', true)
+          .maybeSingle(),
+
+        storageMediaService.listCategoryAssets(),
+        storageMediaService.listCollectionAssets(),
+      ]);
 
     if (error) handleCatalogError(error);
     if (!data) return null;
+
     return resolveProductImage(
       data as Record<string, unknown>,
       categoryAssets,
@@ -313,6 +398,7 @@ export const catalogService = {
     limit = 4
   ): Promise<Product[]> {
     if (!supabase) return [];
+
     let query = supabase
       .from('products')
       .select(PRODUCT_SELECT)
@@ -324,12 +410,15 @@ export const catalogService = {
       query = query.eq('category_id', categoryId);
     }
 
-    const [{ data, error }, categoryAssets, collectionAssets] = await Promise.all([
-      query.order('created_at', { ascending: false }),
-      storageMediaService.listCategoryAssets(),
-      storageMediaService.listCollectionAssets(),
-    ]);
+    const [{ data, error }, categoryAssets, collectionAssets] =
+      await Promise.all([
+        query.order('created_at', { ascending: false }),
+        storageMediaService.listCategoryAssets(),
+        storageMediaService.listCollectionAssets(),
+      ]);
+
     if (error) handleCatalogError(error);
+
     return (data ?? []).map((row) =>
       resolveProductImage(
         row as Record<string, unknown>,

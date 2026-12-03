@@ -1,9 +1,11 @@
+
 import { requireSupabase } from '../lib/supabase';
 import type {
   Category,
   Collection,
   ContactMessage,
   Product,
+  ProductImage,
   ProductVariant,
 } from '../types/database';
 import { AAVIRA_BUCKET } from './storageMediaService';
@@ -41,6 +43,7 @@ export const adminService = {
         `Unsupported image format (${file.type || 'unknown'}). Allowed: JPEG, PNG, WebP.`
       );
     }
+
     if (file.size > MAX_IMAGE_BYTES) {
       throw new Error(
         `Image "${file.name}" exceeds the 5 MB limit (${(file.size / (1024 * 1024)).toFixed(2)} MB).`
@@ -72,8 +75,97 @@ export const adminService = {
     return data.publicUrl;
   },
 
+  async uploadProductImages(
+    productId: string,
+    files: File[],
+    existingImageCount: number
+  ): Promise<ProductImage[]> {
+    const supabase = requireSupabase();
+    const uploadedImages: ProductImage[] = [];
+    const uploadedPaths: string[] = [];
+
+    try {
+      for (let index = 0; index < files.length; index++) {
+        const file = files[index];
+        adminService.validateImageFile(file);
+
+        const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '-');
+        const path = `products/${productId}/${Date.now()}-${index}-${safeName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from(AAVIRA_BUCKET)
+          .upload(path, file, {
+            contentType: file.type,
+            upsert: false,
+          });
+
+        if (uploadError) throw uploadError;
+
+        uploadedPaths.push(path);
+
+        const { data: publicData } = supabase.storage
+          .from(AAVIRA_BUCKET)
+          .getPublicUrl(path);
+
+        const { data, error: insertError } = await supabase
+          .from('product_images')
+          .insert({
+            product_id: productId,
+            storage_path: path,
+            public_url: publicData.publicUrl,
+            alt_text: file.name,
+            is_primary: existingImageCount + index === 0,
+            display_order: existingImageCount + index,
+          })
+          .select()
+          .single();
+
+        if (insertError) throw insertError;
+
+        uploadedImages.push(data as ProductImage);
+      }
+
+      return uploadedImages;
+    } catch (error) {
+      // Clean up files uploaded during this failed operation.
+      if (uploadedPaths.length > 0) {
+        await supabase.storage.from(AAVIRA_BUCKET).remove(uploadedPaths);
+      }
+
+      if (uploadedImages.length > 0) {
+        await supabase
+          .from('product_images')
+          .delete()
+          .in(
+            'id',
+            uploadedImages.map((image) => image.id)
+          );
+      }
+
+      throw error;
+    }
+  },
+
+  async deleteProductImage(image: ProductImage): Promise<void> {
+    const supabase = requireSupabase();
+
+    const { error: storageError } = await supabase.storage
+      .from(AAVIRA_BUCKET)
+      .remove([image.storage_path]);
+
+    if (storageError) throw storageError;
+
+    const { error: databaseError } = await supabase
+      .from('product_images')
+      .delete()
+      .eq('id', image.id);
+
+    if (databaseError) throw databaseError;
+  },
+
   async getOverviewStats() {
     const supabase = requireSupabase();
+
     const [productsRes, categoriesRes, collectionsRes, messagesRes] =
       await Promise.all([
         supabase.from('products').select('id, is_published'),
@@ -99,18 +191,18 @@ export const adminService = {
 
   async listAllProducts(): Promise<Product[]> {
     const supabase = requireSupabase();
+
     const { data, error } = await supabase
       .from('products')
-      .select(
-        `
+      .select(`
         id, name, slug, description, price_inr, sale_price_inr,
         category_id, collection_id, sku, stock_quantity,
         is_featured, is_new_arrival, is_published, created_at, updated_at,
         category:categories(id, name, slug, image_url),
         collection:collections(id, name, slug, hero_image_url),
-        variants:product_variants(id, product_id, size, colour, colour_hex, stock_quantity, sku, created_at, updated_at)
-      `
-      )
+        variants:product_variants(id, product_id, size, colour, colour_hex, stock_quantity, sku, created_at, updated_at),
+        images:product_images(id, product_id, storage_path, public_url, alt_text, is_primary, display_order, created_at)
+      `)
       .order('created_at', { ascending: false });
 
     if (error) throw error;
@@ -119,6 +211,7 @@ export const adminService = {
 
   async createProduct(input: ProductUpsertInput): Promise<Product> {
     const supabase = requireSupabase();
+
     const { data, error } = await supabase
       .from('products')
       .insert(input)
@@ -134,6 +227,7 @@ export const adminService = {
     input: Partial<ProductUpsertInput>
   ): Promise<Product> {
     const supabase = requireSupabase();
+
     const { data, error } = await supabase
       .from('products')
       .update(input)
@@ -147,7 +241,12 @@ export const adminService = {
 
   async deleteProduct(productId: string): Promise<void> {
     const supabase = requireSupabase();
-    const { error } = await supabase.from('products').delete().eq('id', productId);
+
+    const { error } = await supabase
+      .from('products')
+      .delete()
+      .eq('id', productId);
+
     if (error) throw error;
   },
 
@@ -156,6 +255,7 @@ export const adminService = {
     variant: VariantInput
   ): Promise<ProductVariant> {
     const supabase = requireSupabase();
+
     const { data, error } = await supabase
       .from('product_variants')
       .upsert(
@@ -178,19 +278,23 @@ export const adminService = {
 
   async deleteProductVariant(variantId: string): Promise<void> {
     const supabase = requireSupabase();
+
     const { error } = await supabase
       .from('product_variants')
       .delete()
       .eq('id', variantId);
+
     if (error) throw error;
   },
 
   async listAllCategories(): Promise<Category[]> {
     const supabase = requireSupabase();
+
     const { data, error } = await supabase
       .from('categories')
       .select('*')
       .order('display_order', { ascending: true });
+
     if (error) throw error;
     return (data ?? []) as Category[];
   },
@@ -204,11 +308,13 @@ export const adminService = {
     display_order: number;
   }): Promise<Category> {
     const supabase = requireSupabase();
+
     const { data, error } = await supabase
       .from('categories')
       .insert(input)
       .select()
       .single();
+
     if (error) throw error;
     return data as Category;
   },
@@ -218,28 +324,37 @@ export const adminService = {
     input: Partial<Category>
   ): Promise<Category> {
     const supabase = requireSupabase();
+
     const { data, error } = await supabase
       .from('categories')
       .update(input)
       .eq('id', id)
       .select()
       .single();
+
     if (error) throw error;
     return data as Category;
   },
 
   async deleteCategory(id: string): Promise<void> {
     const supabase = requireSupabase();
-    const { error } = await supabase.from('categories').delete().eq('id', id);
+
+    const { error } = await supabase
+      .from('categories')
+      .delete()
+      .eq('id', id);
+
     if (error) throw error;
   },
 
   async listAllCollections(): Promise<Collection[]> {
     const supabase = requireSupabase();
+
     const { data, error } = await supabase
       .from('collections')
       .select('*')
       .order('display_order', { ascending: true });
+
     if (error) throw error;
     return (data ?? []) as Collection[];
   },
@@ -254,11 +369,13 @@ export const adminService = {
     display_order: number;
   }): Promise<Collection> {
     const supabase = requireSupabase();
+
     const { data, error } = await supabase
       .from('collections')
       .insert(input)
       .select()
       .single();
+
     if (error) throw error;
     return data as Collection;
   },
@@ -268,47 +385,60 @@ export const adminService = {
     input: Partial<Collection>
   ): Promise<Collection> {
     const supabase = requireSupabase();
+
     const { data, error } = await supabase
       .from('collections')
       .update(input)
       .eq('id', id)
       .select()
       .single();
+
     if (error) throw error;
     return data as Collection;
   },
 
   async deleteCollection(id: string): Promise<void> {
     const supabase = requireSupabase();
-    const { error } = await supabase.from('collections').delete().eq('id', id);
+
+    const { error } = await supabase
+      .from('collections')
+      .delete()
+      .eq('id', id);
+
     if (error) throw error;
   },
 
   async listContactMessages(): Promise<ContactMessage[]> {
     const supabase = requireSupabase();
+
     const { data, error } = await supabase
       .from('contact_messages')
       .select('*')
       .order('created_at', { ascending: false });
+
     if (error) throw error;
     return (data ?? []) as ContactMessage[];
   },
 
   async setMessageRead(id: string, isRead: boolean): Promise<void> {
     const supabase = requireSupabase();
+
     const { error } = await supabase
       .from('contact_messages')
       .update({ is_read: isRead })
       .eq('id', id);
+
     if (error) throw error;
   },
 
   async deleteContactMessage(id: string): Promise<void> {
     const supabase = requireSupabase();
+
     const { error } = await supabase
       .from('contact_messages')
       .delete()
       .eq('id', id);
+
     if (error) throw error;
   },
 };

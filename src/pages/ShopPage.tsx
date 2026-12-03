@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
@@ -7,6 +8,7 @@ import {
   type ProductSortOption,
 } from '../services/catalogService';
 import type { Category, Collection, Product } from '../types/database';
+import type { StorageMediaAsset } from '../services/storageMediaService';
 import { ProductCard } from '../components/catalog/ProductCard';
 
 interface ShopPageProps {
@@ -21,6 +23,7 @@ const PRICE_RANGES = [
 ];
 
 const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL', 'Free Size'];
+
 
 export function ShopPage({ mode = 'all' }: ShopPageProps) {
   const { slug } = useParams<{ slug: string }>();
@@ -45,6 +48,7 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   const [products, setProducts] = useState<Product[]>([]);
+  const [collectionGallery, setCollectionGallery] = useState<StorageMediaAsset[]>([]);
   const [loading, setLoading] = useState(isSupabaseConfigured);
   const [error, setError] = useState<string | null>(null);
 
@@ -61,6 +65,7 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
+
     Promise.all([
       catalogService.getCategories(),
       catalogService.getCollections(),
@@ -73,6 +78,36 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
         // Handled by main catalog fetch error if Supabase is unreachable
       });
   }, []);
+
+  // Load all images belonging to the selected collection.
+  useEffect(() => {
+    let cancelled = false;
+
+    if (mode !== 'collection' || !slug || !isSupabaseConfigured) {
+      setCollectionGallery([]);
+      return;
+    }
+
+    setCollectionGallery([]);
+
+    catalogService
+      .getCollectionGallery(slug)
+      .then((images) => {
+        if (!cancelled) {
+          setCollectionGallery(images);
+        }
+      })
+      .catch((err) => {
+        console.error('Unable to load collection gallery:', err);
+        if (!cancelled) {
+          setCollectionGallery([]);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [mode, slug]);
 
   const selectedPriceRange = useMemo(
     () => PRICE_RANGES.find((r) => r.id === priceRangeId) ?? PRICE_RANGES[0],
@@ -87,6 +122,7 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
 
     setLoading(true);
     setError(null);
+
     try {
       const results = await catalogService.searchProducts({
         query: activeQuery,
@@ -99,6 +135,7 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
         colour: selectedColour || undefined,
         sort,
       });
+
       setProducts(results);
     } catch (err) {
       setError(
@@ -126,38 +163,50 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
 
   const availableColours = useMemo(() => {
     const set = new Set<string>();
+
     products.forEach((p) =>
       p.variants?.forEach((v) => {
         if (v.colour) set.add(v.colour);
       })
     );
+
     if (set.size === 0) {
       return ['Warm Ivory', 'Dusk Rose', 'Champagne', 'Espresso'];
     }
+
     return Array.from(set);
   }, [products]);
 
-  const activeCategoryObj = categories.find((c) => c.slug === selectedCategorySlug);
+  const activeCategoryObj = categories.find(
+    (c) => c.slug === selectedCategorySlug
+  );
+
   const activeCollectionObj = collections.find(
     (c) => c.slug === selectedCollectionSlug
   );
 
   const pageTitle = useMemo(() => {
     if (mode === 'new-arrivals') return 'New Arrivals';
+
     if (mode === 'category') {
       return activeCategoryObj?.name ?? (slug ? slug.replace(/-/g, ' ') : 'Category');
     }
+
     if (mode === 'collection') {
       return activeCollectionObj?.name ?? (slug ? slug.replace(/-/g, ' ') : 'Collection');
     }
+
     if (activeQuery) return `Search: “${activeQuery}”`;
+
     return 'All Silhouettes';
   }, [activeCategoryObj, activeCollectionObj, activeQuery, mode, slug]);
 
   const handleSearchSubmit = (e: FormEvent) => {
     e.preventDefault();
+
     const trimmed = searchInput.trim();
     setActiveQuery(trimmed);
+
     if (trimmed) {
       setSearchParams({ q: trimmed });
     } else {
@@ -169,8 +218,10 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
     setSearchInput('');
     setActiveQuery('');
     setSearchParams({});
+
     if (mode !== 'category') setSelectedCategorySlug('');
     if (mode !== 'collection') setSelectedCollectionSlug('');
+
     setPriceRangeId('all');
     setSelectedSize('');
     setSelectedColour('');
@@ -184,20 +235,54 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
         <p className="text-xs tracking-[0.24em] text-[#965B5D] uppercase">
           Aavira Boutique
         </p>
+
         <h1 className="mt-2 font-editorial text-4xl font-normal capitalize text-[#2C1E18] sm:text-5xl">
           {pageTitle}
         </h1>
+
         {activeCategoryObj?.description && (
           <p className="mt-3 max-w-2xl text-sm text-[#5E4B42]">
             {activeCategoryObj.description}
           </p>
         )}
+
         {activeCollectionObj?.description && (
           <p className="mt-3 max-w-2xl text-sm text-[#5E4B42]">
             {activeCollectionObj.description}
           </p>
         )}
       </div>
+
+      {/* Collection Image Gallery */}
+      {mode === 'collection' && collectionGallery.length > 0 && (
+        <div className="border-b border-[#E4DACB] px-0 py-8">
+          <div className="mb-6">
+            <p className="text-[11px] tracking-[0.2em] text-[#847066] uppercase">
+              Explore the Collection
+            </p>
+
+            <h2 className="mt-2 font-editorial text-2xl text-[#2C1E18]">
+              {pageTitle}
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+            {collectionGallery.map((image) => (
+              <div
+                key={image.path}
+                className="group overflow-hidden bg-[#EAE0D2]"
+              >
+                <img
+                  src={image.publicUrl}
+                  alt={`${pageTitle} - ${image.name}`}
+                  loading="lazy"
+                  className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Search & Controls Bar */}
       <div className="mt-8 flex flex-col gap-4 border-b border-[#E4DACB] pb-6 lg:flex-row lg:items-center lg:justify-between">
@@ -206,6 +291,7 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
           className="flex flex-1 items-center border border-[#E4DACB] bg-[#FAF7F2] px-3.5 py-2 lg:max-w-md"
         >
           <Search className="mr-2.5 h-4 w-4 text-[#847066]" aria-hidden="true" />
+
           <input
             type="search"
             value={searchInput}
@@ -214,6 +300,7 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
             aria-label="Search products"
             className="w-full bg-transparent text-sm text-[#2C1E18] placeholder:text-[#847066] focus:outline-none"
           />
+
           {searchInput && (
             <button
               type="button"
@@ -228,6 +315,7 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
               <X className="h-4 w-4" />
             </button>
           )}
+
           <button
             type="submit"
             className="border-l border-[#E4DACB] pl-3 text-xs tracking-[0.16em] text-[#2C1E18] uppercase hover:text-[#965B5D]"
@@ -250,6 +338,7 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
           <label htmlFor="catalog-sort" className="sr-only">
             Sort products
           </label>
+
           <select
             id="catalog-sort"
             value={sort}
@@ -278,6 +367,7 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
               >
                 Category
               </label>
+
               <select
                 id="filter-category"
                 value={selectedCategorySlug}
@@ -302,6 +392,7 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
               >
                 Collection
               </label>
+
               <select
                 id="filter-collection"
                 value={selectedCollectionSlug}
@@ -325,6 +416,7 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
             >
               Price Range
             </label>
+
             <select
               id="filter-price"
               value={priceRangeId}
@@ -346,6 +438,7 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
             >
               Size
             </label>
+
             <select
               id="filter-size"
               value={selectedSize}
@@ -368,6 +461,7 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
             >
               Colour
             </label>
+
             <select
               id="filter-colour"
               value={selectedColour}
@@ -402,6 +496,7 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
             <h2 className="font-editorial text-2xl text-[#2C1E18]">
               Supabase Catalog Not Connected
             </h2>
+
             <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[#5E4B42]">
               All product listings, categories, and search queries are fetched directly
               from Supabase PostgreSQL. Add your credentials in{' '}
@@ -412,6 +507,7 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
         ) : error ? (
           <div className="border border-[#965B5D]/40 bg-[#965B5D]/10 px-6 py-12 text-center">
             <p className="text-sm text-[#965B5D]">{error}</p>
+
             <button
               type="button"
               onClick={() => void fetchProducts()}
@@ -437,11 +533,13 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
                 ? 'No Pieces in This Category Yet'
                 : 'No Matching Silhouettes Found'}
             </h2>
+
             <p className="mx-auto mt-3 max-w-md text-sm text-[#5E4B42]">
               {mode === 'category'
                 ? 'This category is currently awaiting new seasonal creations from the atelier.'
                 : 'Try adjusting your search query, price band, size, or colour filters.'}
             </p>
+
             <div className="mt-6 flex justify-center gap-4">
               <button
                 type="button"
@@ -450,6 +548,7 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
               >
                 Clear Filters
               </button>
+
               <Link
                 to="/shop"
                 className="border border-[#E4DACB] bg-[#FAF7F2] px-6 py-2.5 text-xs tracking-[0.16em] text-[#5E4B42] uppercase hover:border-[#2C1E18]"

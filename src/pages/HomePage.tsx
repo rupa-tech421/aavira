@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
-import { isSupabaseConfigured } from '../lib/supabase';
-import { catalogService } from '../services/catalogService';
-import type { Category, Collection, Product } from '../types/database';
-import { ProductImageFrame } from '../components/common/ProductImageFrame';
-import { ProductCard } from '../components/catalog/ProductCard';
-import { FaqAccordion } from '../components/home/FaqAccordion';
-import { NewsletterSection } from '../components/home/NewsletterSection';
+
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import { isSupabaseConfigured } from "../lib/supabase";
+import { catalogService } from "../services/catalogService";
+import type { Category, Collection, Product } from "../types/database";
+import { ProductImageFrame } from "../components/common/ProductImageFrame";
+import { ProductCard } from "../components/catalog/ProductCard";
+import { FaqAccordion } from "../components/home/FaqAccordion";
+import { NewsletterSection } from "../components/home/NewsletterSection";
+import { AaviraHeroCarousel } from "../components/home/AaviraHeroCarousel";
 
 export function HomePage() {
   const [categories, setCategories] = useState<Category[]>([]);
@@ -30,11 +32,18 @@ export function HomePage() {
     Promise.all([
       catalogService.getCategories(),
       catalogService.getCollections(true),
-      catalogService.searchProducts({ newArrivalsOnly: true, sort: 'newest' }),
-      catalogService.searchProducts({ featuredOnly: true, sort: 'newest' }),
+      catalogService.searchProducts({
+        newArrivalsOnly: true,
+        sort: "newest",
+      }),
+      catalogService.searchProducts({
+        featuredOnly: true,
+        sort: "newest",
+      }),
     ])
       .then(([cats, cols, arrivals, featured]) => {
         if (!active) return;
+
         setCategories(cats);
         setCollections(cols);
         setNewArrivals(arrivals.slice(0, 4));
@@ -42,10 +51,11 @@ export function HomePage() {
       })
       .catch((err) => {
         if (!active) return;
+
         setError(
           err instanceof Error
             ? err.message
-            : 'Unable to load catalog data from Supabase.'
+            : "Unable to load catalog data from Supabase.",
         );
       })
       .finally(() => {
@@ -65,12 +75,14 @@ export function HomePage() {
             Supabase Connection Required
           </p>
           <p className="mx-auto mt-2 max-w-lg text-sm text-[#5E4B42]">
-            Connect your Supabase project in <code className="bg-[#FAF7F2] px-1">.env</code>{' '}
-            and run the migrations &amp; seed SQL to display live {sectionName} here.
+            Connect your Supabase project in{" "}
+            <code className="bg-[#FAF7F2] px-1">.env</code> and run the
+            migrations &amp; seed SQL to display live {sectionName} here.
           </p>
         </div>
       );
     }
+
     if (error) {
       return (
         <div className="border border-[#965B5D]/40 bg-[#965B5D]/10 px-6 py-8 text-center text-sm text-[#965B5D]">
@@ -78,6 +90,7 @@ export function HomePage() {
         </div>
       );
     }
+
     if (loading) {
       return (
         <div className="grid grid-cols-2 gap-6 lg:grid-cols-4">
@@ -91,58 +104,14 @@ export function HomePage() {
         </div>
       );
     }
+
     return null;
   };
 
   return (
     <div>
-      {/* 3. Large Fashion Hero Banner */}
-      <section className="relative border-b border-[#E4DACB] bg-[#F3EDE3]">
-        <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 px-4 py-14 sm:px-6 lg:grid-cols-12 lg:px-8 lg:py-20">
-          <div className="lg:col-span-6 lg:pr-10">
-            <p className="text-xs tracking-[0.26em] text-[#965B5D] uppercase">
-              Aavira Atelier · Seasonal Capsule
-            </p>
-            <h1 className="mt-4 font-editorial text-4xl font-normal leading-[1.1] text-[#2C1E18] sm:text-5xl lg:text-6xl">
-              Sculpted Drapes in Quiet Ivory &amp; Dusk Rose
-            </h1>
-            <p className="mt-6 max-w-lg text-sm leading-relaxed text-[#5E4B42] sm:text-base">
-              Contemporary Indian women&apos;s fashion shaped by unhurried looms,
-              fluid organza, and modern evening tailoring designed for intimate
-              celebrations.
-            </p>
-            <div className="mt-8 flex flex-wrap items-center gap-4">
-              <Link
-                to="/new-arrivals"
-                className="border border-[#2C1E18] bg-[#2C1E18] px-7 py-3.5 text-xs tracking-[0.2em] text-[#FAF7F2] uppercase transition-colors hover:bg-[#5E4B42]"
-              >
-                Shop New Arrivals
-              </Link>
-              <Link
-                to="/shop"
-                className="border border-[#2C1E18] px-7 py-3.5 text-xs tracking-[0.2em] text-[#2C1E18] uppercase transition-colors hover:bg-[#EAE0D2]"
-              >
-                Explore All
-              </Link>
-            </div>
-          </div>
-
-          <div className="lg:col-span-6">
-            <div className="relative aspect-[4/5] w-full overflow-hidden border border-[#E4DACB] bg-[#EAE0D2]">
-              <img
-                src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?auto=format&fit=crop&w=1200&q=80"
-                alt="Aavira editorial silk saree drape"
-                className="h-full w-full object-cover object-center"
-              />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#2C1E18]/65 via-[#2C1E18]/20 to-transparent p-6 text-[#FAF7F2]">
-                <p className="text-[11px] tracking-[0.22em] uppercase">
-                  Udaipur Dusk · Editorial Study
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
+      {/* 3. Aavira Premium Fashion Carousel */}
+      <AaviraHeroCarousel />
 
       {/* 4. Shop by Category */}
       <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
@@ -163,7 +132,7 @@ export function HomePage() {
           </Link>
         </div>
 
-        {renderSupabaseStateNotice('categories') ??
+        {renderSupabaseStateNotice("categories") ??
           (categories.length === 0 ? (
             <p className="py-10 text-center text-sm text-[#5E4B42]">
               No active categories found in the database yet.
@@ -208,11 +177,12 @@ export function HomePage() {
               to="/new-arrivals"
               className="inline-flex items-center gap-1.5 text-xs tracking-[0.18em] text-[#2C1E18] uppercase hover:text-[#965B5D]"
             >
-              View New Arrivals <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              View New Arrivals{" "}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </div>
 
-          {renderSupabaseStateNotice('new arrivals') ??
+          {renderSupabaseStateNotice("new arrivals") ??
             (newArrivals.length === 0 ? (
               <p className="py-10 text-center text-sm text-[#5E4B42]">
                 No published new arrivals are currently listed.
@@ -238,7 +208,7 @@ export function HomePage() {
           </h2>
         </div>
 
-        {renderSupabaseStateNotice('collections') ??
+        {renderSupabaseStateNotice("collections") ??
           (collections.length === 0 ? (
             <p className="py-10 text-center text-sm text-[#5E4B42]">
               No featured collections are active yet.
@@ -266,7 +236,8 @@ export function HomePage() {
                       </p>
                     )}
                     <span className="mt-4 inline-flex items-center gap-1.5 text-xs tracking-[0.18em] text-[#2C1E18] uppercase group-hover:text-[#965B5D]">
-                      Discover Edit <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      Discover Edit{" "}
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </span>
                   </div>
                 </Link>
@@ -277,19 +248,31 @@ export function HomePage() {
 
       {/* 7. Brand Introduction */}
       <section className="border-y border-[#E4DACB] bg-[#F3EDE3]">
+        {/* Cover Image */}
+        <div className="w-full overflow-hidden">
+          <img
+            src="/images/cover.jpeg"
+            alt="Aavira heritage collection editorial campaign"
+            className="aspect-[1455/1024] w-full object-cover object-center"
+          />
+        </div>
+
+        {/* House of Aavira Content */}
         <div className="mx-auto max-w-4xl px-4 py-20 text-center sm:px-6 lg:px-8">
           <p className="text-xs tracking-[0.26em] text-[#965B5D] uppercase">
             The House of Aavira
           </p>
           <h2 className="mt-4 font-editorial text-3xl font-normal leading-snug text-[#2C1E18] sm:text-4xl lg:text-5xl">
-            &ldquo;Crafted for women who carry heritage lightly—where raw handloom
-            texture meets quiet architectural drape.&rdquo;
+            &ldquo;Crafted for women who carry heritage lightly—where raw
+            handloom texture meets quiet architectural drape.&rdquo;
           </h2>
+
           <p className="mx-auto mt-6 max-w-2xl text-sm leading-relaxed text-[#5E4B42] sm:text-base">
-            Every Aavira garment begins with natural Indian fibres—Chanderi silk,
-            tussar, organza, and unbleached cotton-linen—elevated through restrained
-            tonal embroidery and timeless proportions.
+            Every Aavira garment begins with natural Indian fibres—Chanderi
+            silk, tussar, organza, and unbleached cotton-linen—elevated through
+            restrained tonal embroidery and timeless proportions.
           </p>
+
           <div className="mt-8">
             <Link
               to="/about"
@@ -320,7 +303,7 @@ export function HomePage() {
           </Link>
         </div>
 
-        {renderSupabaseStateNotice('featured products') ??
+        {renderSupabaseStateNotice("featured products") ??
           (featuredProducts.length === 0 ? (
             <p className="py-10 text-center text-sm text-[#5E4B42]">
               No featured products are currently published.
@@ -354,8 +337,9 @@ export function HomePage() {
               Twilight Courtyards &amp; Hand-Beaded Organza
             </h2>
             <p className="mt-5 text-sm leading-relaxed text-[#EAE0D2]">
-              Inspired by sandstone colonnades at dusk, our inaugural campaign explores
-              tonal champagne zari, subtle rosewood resham, and weightless evening drapes.
+              Inspired by sandstone colonnades at dusk, our inaugural campaign
+              explores tonal champagne zari, subtle rosewood resham, and
+              weightless evening drapes.
             </p>
             <div className="mt-8 flex flex-wrap gap-4">
               <Link
