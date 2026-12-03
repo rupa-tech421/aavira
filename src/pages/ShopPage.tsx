@@ -1,4 +1,3 @@
-
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { Search, SlidersHorizontal, X } from 'lucide-react';
@@ -22,8 +21,20 @@ const PRICE_RANGES = [
   { id: 'above-30k', label: 'Above ₹30,000', min: 30000, max: undefined },
 ];
 
-const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL', 'Free Size'];
+function getImageFileName(value: string | null | undefined): string {
+  if (!value) return '';
 
+  const cleanValue = value.split('?')[0].split('#')[0];
+  const fileName = cleanValue.split('/').pop() ?? '';
+
+  try {
+    return decodeURIComponent(fileName).toLowerCase();
+  } catch {
+    return fileName.toLowerCase();
+  }
+}
+
+const SIZE_OPTIONS = ['XS', 'S', 'M', 'L', 'XL', 'Free Size'];
 
 export function ShopPage({ mode = 'all' }: ShopPageProps) {
   const { slug } = useParams<{ slug: string }>();
@@ -254,36 +265,51 @@ export function ShopPage({ mode = 'all' }: ShopPageProps) {
       </div>
 
       {/* Collection Image Gallery */}
-      {mode === 'collection' && collectionGallery.length > 0 && (
-        <div className="border-b border-[#E4DACB] px-0 py-8">
-          <div className="mb-6">
-            <p className="text-[11px] tracking-[0.2em] text-[#847066] uppercase">
-              Explore the Collection
-            </p>
+      <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
+        {collectionGallery.map((image) => {
+          const imageFileName = getImageFileName(image.path);
 
-            <h2 className="mt-2 font-editorial text-2xl text-[#2C1E18]">
-              {pageTitle}
-            </h2>
-          </div>
+          const matchingProduct = products.find((product) => {
+            const productImages = [
+              ...(product.images ?? []).flatMap((productImage) => [
+                productImage.storage_path,
+                productImage.public_url,
+              ]),
+              product.resolved_image_url ?? '',
+            ];
 
-          <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
-            {collectionGallery.map((image) => (
-              <div
-                key={image.path}
-                className="group overflow-hidden bg-[#EAE0D2]"
-              >
-                <img
-                  src={image.publicUrl}
-                  alt={`${pageTitle} - ${image.name}`}
-                  loading="lazy"
-                  className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-105"
-                />
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+            return productImages.some(
+              (source) => getImageFileName(source) === imageFileName
+            );
+          });
 
+          const imageContent = (
+            <div className="overflow-hidden bg-[#EAE0D2]">
+              <img
+                src={image.publicUrl}
+                alt={`${pageTitle} - ${image.name}`}
+                loading="lazy"
+                className="aspect-[4/5] w-full object-cover transition-transform duration-700 group-hover:scale-105"
+              />
+            </div>
+          );
+
+          return matchingProduct ? (
+            <Link
+              key={image.path}
+              to={`/product/${matchingProduct.slug}`}
+              className="group block cursor-pointer"
+              aria-label={`View ${matchingProduct.name}`}
+            >
+              {imageContent}
+            </Link>
+          ) : (
+            <div key={image.path} className="group block">
+              {imageContent}
+            </div>
+          );
+        })}
+      </div>
       {/* Search & Controls Bar */}
       <div className="mt-8 flex flex-col gap-4 border-b border-[#E4DACB] pb-6 lg:flex-row lg:items-center lg:justify-between">
         <form
